@@ -9,7 +9,8 @@ import time
 
 from bullet_simulation_protocol.transport import ImageSubscription
 from bullet_simulation_protocol import load_transport
-from bullet_image_transport.shm import FrameReader, SLOTS, slot_name, topic_prefix
+from bullet_image_transport.shm import topic_prefix
+from bullet_image_transport.transport import FrameReader
 
 from launcher.publisher import RenderPublisher
 
@@ -32,7 +33,7 @@ def _isaac_python(isaac_dir):
 class IsaacRenderer:
     def __init__(self, config, *, isaac_dir=None, render_script=None,
                  profile_name='isaac_render', backend='internal',
-                 headless=False, world=None, target=None):
+                 headless=False, world=None, target=None, image_transport='shm'):
         if isaac_dir is None:
             isaac_dir = Path(os.environ.get('ISAAC_SIM_DIR') or Path.home() / 'isaacsim6.2').expanduser()
         self.isaac_dir = Path(isaac_dir)
@@ -47,6 +48,7 @@ class IsaacRenderer:
         self.headless = headless
         self.world = world
         self.target = target
+        self.image_transport = image_transport
         self.process = self.log = self.images = self.reader = None
         self.resources = ExitStack()
 
@@ -77,6 +79,8 @@ class IsaacRenderer:
             cmd.extend(['--world', str(self.world)])
         if self.target:
             cmd.extend(['--target'] + [str(c) for c in self.target])
+        if self.image_transport != 'shm':
+            cmd.extend(['--image-transport', self.image_transport])
         self.process = subprocess.Popen(cmd, stdout=self.log, stderr=subprocess.STDOUT)
         self.resources.callback(self._stop_process)
 

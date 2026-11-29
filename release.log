@@ -12,10 +12,40 @@
   Physics config pointing at transport_remote.json. Same camera/fps as
   physics.json.
 
+- `libs/bullet_image_transport/src/bullet_image_transport/jpeg.py`
+  JPEG-over-ZMQ image transport module. JpegFrameWriter encodes pixels as JPEG
+  via Pillow and embeds them in the ZMQ message. JpegFrameReader decodes.
+  Version 4 descriptor with `transport: "jpeg"` and `jpeg_bytes` fields.
+
+- `libs/bullet_image_transport/src/bullet_image_transport/transport.py`
+  Unified transport facade. FrameWriter delegates to SHM or JPEG based on
+  `transport=` param. FrameReader auto-detects via `_peek_transport()`.
+
+- `libs/bullet_image_transport/tests/test_jpeg.py`
+  17 tests: JPEG roundtrip, encode/decode, BGR, metadata validation, sequence,
+  session reset, unified transport writer/reader for both modes, mixed streams.
+
 ### Modified files
 
 - `pyproject.toml`
-  Version bump 0.2.0 → 0.25.0.
+  Version bump 0.2.0 → 0.25.0. Added Pillow to dev dependencies.
+
+- `libs/bullet_image_transport/pyproject.toml`
+  Added `[jpeg]` optional dependency (`Pillow>=10`).
+
+- `src/launcher/cli.py`
+  Added `--image-transport` CLI option (shm|jpeg, default shm).
+
+- `src/launcher/isaac_renderer.py`
+  Accepts `image_transport` param, passes `--image-transport` to renderer
+  subprocess. Switched FrameReader import to unified transport module.
+
+- `src/launcher/main.py`
+  Passes `image_transport` from CLI options to IsaacRenderer.
+
+- `tools/run_target_scene.sh`
+  Added `--image-transport` flag forwarding. Removed bullet-visual background
+  launch (now handled by `run_app_visual.sh` in bullet_ng).
 
 ## 0.2-alice (changes from 0.1-alice)
 

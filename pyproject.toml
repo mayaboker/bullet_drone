@@ -34,6 +34,7 @@ pythonpath = ["."]
 [dependency-groups]
 dev = [
     "jsonschema>=4.26.0",
+    "Pillow>=10",
     "pytest>=9.1.1",
 ]
 

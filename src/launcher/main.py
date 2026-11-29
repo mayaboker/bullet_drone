@@ -106,7 +106,7 @@ def run(options):
                 viewer = resources.enter_context(IsaacRenderer(
                     options.render_config, profile_name='Simulation Launcher',
                     backend=backend_label, headless=options.isaac_headless,
-                    world=options.world))
+                    world=options.world, image_transport=options.image_transport))
             else:
                 from launcher.renderer import ExternalRenderer
                 viewer = resources.enter_context(ExternalRenderer(

@@ -39,6 +39,7 @@ class Options:
     render_half: str | None = None
     isaac_headless: bool = False
     world: Path | None = None
+    image_transport: str = 'shm'
     gps: bool = False
     simulation_control_endpoint: str = DEFAULT_CONTROL_ENDPOINT
 
@@ -66,11 +67,13 @@ class CliParser:
         @click.option('--isaac-headless', is_flag=True, help='Run Isaac Sim without a GUI window.')
         @click.option('--world', type=click.Path(exists=True, dir_okay=False, path_type=Path),
                       help='USD world file for Isaac renderer.')
+        @click.option('--image-transport', type=click.Choice(['shm', 'jpeg']), default='shm',
+                      help='Image transport: shm (shared memory, default) or jpeg (JPEG over ZMQ).')
         @click.option('--simulation-control-endpoint', default=DEFAULT_CONTROL_ENDPOINT,
                       help='Loopback ZeroMQ simulation command endpoint.')
         def command(sitl, render, sitl_binary, sitl_profile, gps, render_config, renderer, renderer_backend,
                     physics_backend, target_scene, render_monitor, render_half, isaac_headless, world,
-                    simulation_control_endpoint):
+                    image_transport, simulation_control_endpoint):
             """Run a drone simulation with optional SITL and rendering."""
             if sitl_profile is None:
                 sitl_profile = DEFAULT_SITL_GPS_PROFILE if gps else DEFAULT_SITL_PROFILE
@@ -94,6 +97,6 @@ class CliParser:
                 raise click.UsageError(str(error)) from error
             return Options(sitl, render, sitl_binary, sitl_profile, render_config, renderer, renderer_backend,
                            physics_backend, target_scene, render_monitor, render_half, isaac_headless, world,
-                           gps, simulation_control_endpoint)
+                           image_transport, gps, simulation_control_endpoint)
 
         return command.main(args=argv, prog_name='launcher', standalone_mode=False)
