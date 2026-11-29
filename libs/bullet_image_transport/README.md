@@ -62,6 +62,73 @@ Call `FrameReader.close()` to release mappings and file descriptors. Readers do
 not unlink slots. `FrameWriter.close()` removes its own slots; the renderer adapter
 also cleans up slots owned by its Godot child when that child exits.
 
+## JPEG transport (version 4)
+
+An alternative transport encodes pixels as JPEG and embeds them directly
+in the ZMQ message, removing the shared-memory requirement. This enables
+cross-machine rendering: the writer compresses on the GPU host, and any
+networked subscriber decodes the frame.
+
+### Architecture
+
+```
+shm.py        — SHM read/write, unchanged
+jpeg.py       — JPEG encode/decode, version-4 descriptors (Pillow)
+transport.py  — unified facade, auto-detection
+```
+
+`shm.py` is never modified. `jpeg.py` handles JPEG encoding via Pillow
+(lazy-imported). `transport.py` provides `FrameWriter` and `FrameReader`
+that delegate to SHM or JPEG internally.
+
+**Writer decides the transport** via `FrameWriter(transport='shm'|'jpeg')`.
+**Reader auto-detects** by peeking at the `transport` field in the JSON
+descriptor — no configuration needed on the reader side.
+
+### Message format
+
+```text
+SHM (v1–v3):  topic\0 | uint32 json_len | json_descriptor
+JPEG (v4):    topic\0 | uint32 json_len | json_descriptor | jpeg_bytes
+```
+
+The reader knows the JSON length from the 4-byte field. If
+`metadata["transport"] == "jpeg"`, trailing bytes are the JPEG payload.
+
+### Version-4 descriptor fields
+
+| Field | Meaning |
+| --- | --- |
+| `version` | Always `4`. |
+| `transport` | Always `"jpeg"`. |
+| `jpeg_bytes` | Length of the trailing JPEG payload (1–512 KB). |
+| `session`, `sequence`, `capture_ns` | Same as SHM versions. |
+| `width`, `height`, `encoding`, `step`, `bytes` | Original image layout. |
+| `header`, `drone_id`, `host_capture_ns` | Optional pose fields (same as v3). |
+
+No `shm_name` or `slot` fields. No `/dev/shm` files are created.
+
+### Usage
+
+```python
+from bullet_image_transport.transport import FrameWriter, FrameReader
+
+# Writer (renderer side) — choose transport mode
+writer = FrameWriter(640, 480, transport='jpeg')  # or 'shm'
+message = writer.write('camera/front/image', pixels)
+
+# Reader (viewer side) — auto-detects SHM or JPEG
+reader = FrameReader('camera/front/image')
+metadata, pixels = reader.read(message)
+```
+
+### Dependencies
+
+JPEG mode requires `Pillow>=10`. Install via the optional extra:
+`pip install bullet-image-transport[jpeg]`
+
+Pillow is lazy-imported — SHM-only usage has no additional dependencies.
+
 ## Imports and schema access
 
 ```python
