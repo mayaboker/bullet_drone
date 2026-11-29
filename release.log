@@ -47,6 +47,11 @@
   Added `--image-transport` flag forwarding. Removed bullet-visual background
   launch (now handled by `run_app_visual.sh` in bullet_ng).
 
+- `libs/bullet_image_transport/README.md`
+  Added JPEG transport architecture section: three-layer design (shm.py /
+  jpeg.py / transport.py), message format, version-4 descriptor fields,
+  usage example, and dependency notes.
+
 ## 0.2-alice (changes from 0.1-alice)
 
 - `tools/isaacSimKillAll.bash`
