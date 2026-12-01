@@ -40,6 +40,7 @@ class Options:
     isaac_headless: bool = False
     world: Path | None = None
     image_transport: str = 'shm'
+    target_usd: Path | None = None
     gps: bool = False
     simulation_control_endpoint: str = DEFAULT_CONTROL_ENDPOINT
 
@@ -69,11 +70,13 @@ class CliParser:
                       help='USD world file for Isaac renderer.')
         @click.option('--image-transport', type=click.Choice(['shm', 'jpeg']), default='shm',
                       help='Image transport: shm (shared memory, default) or jpeg (JPEG over ZMQ).')
+        @click.option('--target-usd', type=click.Path(exists=True, dir_okay=False, path_type=Path),
+                      help='USD file to use as the target object instead of the default red boxes.')
         @click.option('--simulation-control-endpoint', default=DEFAULT_CONTROL_ENDPOINT,
                       help='Loopback ZeroMQ simulation command endpoint.')
         def command(sitl, render, sitl_binary, sitl_profile, gps, render_config, renderer, renderer_backend,
                     physics_backend, target_scene, render_monitor, render_half, isaac_headless, world,
-                    image_transport, simulation_control_endpoint):
+                    image_transport, target_usd, simulation_control_endpoint):
             """Run a drone simulation with optional SITL and rendering."""
             if sitl_profile is None:
                 sitl_profile = DEFAULT_SITL_GPS_PROFILE if gps else DEFAULT_SITL_PROFILE
@@ -95,8 +98,10 @@ class CliParser:
                 validate_endpoint(simulation_control_endpoint)
             except ValueError as error:
                 raise click.UsageError(str(error)) from error
+            if target_usd and renderer_backend != 'isaac':
+                raise click.UsageError('--target-usd requires --renderer-backend isaac')
             return Options(sitl, render, sitl_binary, sitl_profile, render_config, renderer, renderer_backend,
                            physics_backend, target_scene, render_monitor, render_half, isaac_headless, world,
-                           image_transport, gps, simulation_control_endpoint)
+                           image_transport, target_usd, gps, simulation_control_endpoint)
 
         return command.main(args=argv, prog_name='launcher', standalone_mode=False)

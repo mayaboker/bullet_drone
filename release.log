@@ -86,11 +86,18 @@
   Kill script for all Isaac stack processes (Isaac Sim, SITL, bullet_visual,
   launcher).
 
+### New features — custom target USD
+
+- `--target-usd` option threaded through the full launcher chain:
+  `run_target_scene.sh` → `cli.py` → `isaac_renderer.py` → renderer subprocess.
+  Loads a custom USD model as the target instead of the default red boxes.
+  Requires `--renderer-backend isaac`.
+
 ### Modified files
 
 - `src/launcher/cli.py`
   Added CLI options: --renderer-backend (godot|isaac), --physics-backend
-  (pybullet|isaac), --isaac-headless, --world.
+  (pybullet|isaac), --isaac-headless, --world, --target-usd.
 
 - `src/launcher/main.py`
   Conditional import of IsaacRenderer/IsaacPhysics based on backend choice.
