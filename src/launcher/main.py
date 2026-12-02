@@ -107,6 +107,7 @@ def run(options):
                     options.render_config, profile_name='Simulation Launcher',
                     backend=backend_label, headless=options.isaac_headless,
                     world=options.world, target_usd=options.target_usd,
+                    target_scale=options.target_scale,
                     image_transport=options.image_transport))
             else:
                 from launcher.renderer import ExternalRenderer
@@ -130,9 +131,11 @@ def run(options):
                         target_pos = (target_m[0] - spawn_m[0],
                                       target_m[1] - spawn_m[1],
                                       0.0)
-            physics = IsaacPhysics(config, vehicle, target_position_m=target_pos)
+            physics = IsaacPhysics(config, vehicle, target_position_m=target_pos,
+                                   target_scale=options.target_scale)
         else:
-            physics = PyBulletPhysics(config, vehicle, target_scene=options.target_scene)
+            physics = PyBulletPhysics(config, vehicle, target_scene=options.target_scene,
+                                      target_scale=options.target_scale)
         resources.callback(physics.close)
         environment = DroneEnvironment(
             physics, imu=ImuSensor(GRAVITY_VECTOR_M_S2, config.sensors.imu, sample_period_s=TIMESTEP_S),

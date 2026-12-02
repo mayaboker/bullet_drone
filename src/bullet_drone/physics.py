@@ -2,6 +2,7 @@
 
 import importlib
 from importlib.resources import as_file
+import math
 import os
 import sys
 from math import sqrt
@@ -35,7 +36,7 @@ ROTOR_COUNT = 4
 class PyBulletPhysics:
     def __init__(self, config: SimulationConfig, vehicle: VehicleParameters | None = None, *,
                  motor_dynamics: MotorDynamics | None = None, propeller_model: PropellerModel | None = None,
-                 target_scene: bool = False) -> None:
+                 target_scene: bool = False, target_scale: float = 1.0) -> None:
         self._config = config
         self._vehicle = vehicle if vehicle is not None else load_vehicle_parameters(config.drone.urdf)
         self._motors = motor_dynamics if motor_dynamics is not None else IdealMotorDynamics(self._vehicle.max_speed_rad_s)
@@ -47,6 +48,9 @@ class PyBulletPhysics:
         self._body: int | None = None
         self._terrain_body: int | None = None
         self._target_scene = target_scene
+        if not math.isfinite(target_scale) or target_scale <= 0:
+            raise ValueError('target_scale must be positive and finite')
+        self._target_scale = target_scale
         self._target_body: int | None = None
         self._closed = False
         self._failed = False
@@ -107,7 +111,8 @@ class PyBulletPhysics:
             if self._target_scene:
                 # The renderer's red truck is centred 50 m in front of spawn.
                 # Its shared heightmap puts the cargo base at z=3.75 m.
-                shape = p.createCollisionShape(p.GEOM_BOX, halfExtents=TRUCK_COLLISION_HALF_EXTENTS_M,
+                half_extents = tuple(value * self._target_scale for value in TRUCK_COLLISION_HALF_EXTENTS_M)
+                shape = p.createCollisionShape(p.GEOM_BOX, halfExtents=half_extents,
                                                physicsClientId=client)
                 self._target_body = p.createMultiBody(baseMass=0, baseCollisionShapeIndex=shape,
                     basePosition=TRUCK_COLLISION_CENTER_M, physicsClientId=client)

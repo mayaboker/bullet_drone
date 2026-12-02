@@ -34,7 +34,7 @@ class IsaacRenderer:
     def __init__(self, config, *, isaac_dir=None, render_script=None,
                  profile_name='isaac_render', backend='internal',
                  headless=False, world=None, target=None, target_usd=None,
-                 image_transport='shm'):
+                 target_scale=1.0, image_transport='shm'):
         if isaac_dir is None:
             isaac_dir = Path(os.environ.get('ISAAC_SIM_DIR') or Path.home() / 'isaacsim6.2').expanduser()
         self.isaac_dir = Path(isaac_dir)
@@ -50,6 +50,7 @@ class IsaacRenderer:
         self.world = world
         self.target = target
         self.target_usd = target_usd
+        self.target_scale = target_scale
         self.image_transport = image_transport
         self.process = self.log = self.images = self.reader = None
         self.resources = ExitStack()
@@ -83,6 +84,8 @@ class IsaacRenderer:
             cmd.extend(['--target'] + [str(c) for c in self.target])
         if self.target_usd:
             cmd.extend(['--target-usd', str(self.target_usd)])
+        if self.target_scale != 1.0:
+            cmd.extend(['--target-scale', str(self.target_scale)])
         if self.image_transport != 'shm':
             cmd.extend(['--image-transport', self.image_transport])
         self.process = subprocess.Popen(cmd, stdout=self.log, stderr=subprocess.STDOUT)

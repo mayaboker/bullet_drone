@@ -194,3 +194,13 @@ def test_launcher_reset_restarts_owned_sitl_and_backend(monkeypatch):
     assert events == ['sitl_start', 'physics_reset', 'backend_reset',
                       'backend_close', 'sitl_close', 'physics_reset',
                       'sitl_start', 'backend_reset', 'backend_close', 'sitl_close']
+
+
+def test_launcher_accepts_positive_target_scale():
+    assert CliParser().parse(['--no-sitl', '--no-render', '--target-scale', '2']).target_scale == 2.0
+
+
+def test_launcher_rejects_non_positive_or_non_finite_target_scale():
+    for value in ('0', '-1', 'nan', 'inf'):
+        with pytest.raises(click.BadParameter):
+            CliParser().parse(['--target-scale', value])

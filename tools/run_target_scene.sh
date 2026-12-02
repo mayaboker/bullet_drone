@@ -13,6 +13,7 @@ Options:
   --world <path>     USD world file for Isaac renderer (implies --isaac)
   --image-transport <shm|jpeg>  Image transport mode (default: shm)
   --target-usd <path>           USD file to use as the target object
+  --target-scale <factor>       Uniform positive scale factor (default: 1.0)
   -h, --help         Show this help
 
 The script runs the launcher with SITL and the target scene.
@@ -34,6 +35,7 @@ isaac_headless=false
 world=""
 image_transport=""
 target_usd=""
+target_scale=""
 extra_args=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -42,7 +44,8 @@ while [[ $# -gt 0 ]]; do
     --isaac-headless) isaac_headless=true; isaac=true; shift ;;
     --world) [[ $# -lt 2 ]] && usage; world="$2"; isaac=true; shift 2 ;;
     --image-transport) [[ $# -lt 2 ]] && usage; image_transport="$2"; shift 2 ;;
-    --target-usd) [[ $# -lt 2 ]] && usage; target_usd="$2"; shift 2 ;;
+    --target-usd) [[ $# -lt 2 ]] && usage; target_usd="$2"; isaac=true; shift 2 ;;
+    --target-scale) [[ $# -lt 2 ]] && usage; target_scale="$2"; shift 2 ;;
     --) shift; extra_args=("$@"); break ;;
     -h|--help) usage ;;
     *) echo "Unknown option: $1" >&2; usage ;;
@@ -77,6 +80,7 @@ if $isaac; then
 fi
 [[ -n "$image_transport" ]] && launcher_args+=(--image-transport "$image_transport")
 [[ -n "$target_usd" ]] && launcher_args+=(--target-usd "$target_usd")
+[[ -n "$target_scale" ]] && launcher_args+=(--target-scale "$target_scale")
 $isaac_physics && launcher_args+=(--physics-backend isaac)
 launcher_args+=("${extra_args[@]+"${extra_args[@]}"}")
 

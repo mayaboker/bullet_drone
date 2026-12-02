@@ -23,9 +23,9 @@ _TRUCK_PARTS = (
 )
 
 
-def _truck_bounds(position):
-    return [(tuple(position[i] + c[i] - s[i] / 2 for i in range(3)),
-             tuple(position[i] + c[i] + s[i] / 2 for i in range(3)))
+def _truck_bounds(position, target_scale=1.0):
+    return [(tuple(position[i] + c[i] * target_scale - s[i] * target_scale / 2 for i in range(3)),
+             tuple(position[i] + c[i] * target_scale + s[i] * target_scale / 2 for i in range(3)))
             for c, s in _TRUCK_PARTS]
 
 
@@ -81,7 +81,10 @@ def _body_to_world(vector, quat_xyzw):
 class IsaacPhysics:
     def __init__(self, config: SimulationConfig, vehicle: VehicleParameters | None = None, *,
                  motor_dynamics: MotorDynamics | None = None, propeller_model: PropellerModel | None = None,
-                 target_position_m: tuple[float, float, float] | None = None) -> None:
+                 target_position_m: tuple[float, float, float] | None = None,
+                 target_scale: float = 1.0) -> None:
+        if not math.isfinite(target_scale) or target_scale <= 0:
+            raise ValueError('target_scale must be positive and finite')
         self._config = config
         self._vehicle = vehicle if vehicle is not None else load_racer_parameters()
         self._motors = motor_dynamics if motor_dynamics is not None else IdealMotorDynamics(self._vehicle.max_speed_rad_s)
@@ -96,7 +99,7 @@ class IsaacPhysics:
         self._episode_id = ""
         self._step_index = 0
         self._sim_iface = None
-        self._target_bounds = _truck_bounds(target_position_m) if target_position_m else None
+        self._target_bounds = _truck_bounds(target_position_m, target_scale) if target_position_m else None
         self._prev_position = None
         self._scene_query = None
         self._stage_id = None

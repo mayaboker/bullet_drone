@@ -1,6 +1,7 @@
 """Launcher options without starting simulation resources."""
 from collections.abc import Sequence
 from dataclasses import dataclass
+import math
 from pathlib import Path
 
 import click
@@ -41,8 +42,19 @@ class Options:
     world: Path | None = None
     image_transport: str = 'shm'
     target_usd: Path | None = None
+    target_scale: float = 1.0
     gps: bool = False
     simulation_control_endpoint: str = DEFAULT_CONTROL_ENDPOINT
+
+
+def positive_scale(value: str) -> float:
+    try:
+        scale = float(value)
+    except (TypeError, ValueError) as error:
+        raise click.BadParameter('must be a positive finite number') from error
+    if not math.isfinite(scale) or scale <= 0:
+        raise click.BadParameter('must be a positive finite number')
+    return scale
 
 
 class CliParser:
@@ -74,9 +86,10 @@ class CliParser:
                       help='USD file to use as the target object instead of the default red boxes.')
         @click.option('--simulation-control-endpoint', default=DEFAULT_CONTROL_ENDPOINT,
                       help='Loopback ZeroMQ simulation command endpoint.')
+        @click.option('--target-scale', type=positive_scale, default=1.0, help='Uniform scale factor for the simulation world.')
         def command(sitl, render, sitl_binary, sitl_profile, gps, render_config, renderer, renderer_backend,
                     physics_backend, target_scene, render_monitor, render_half, isaac_headless, world,
-                    image_transport, target_usd, simulation_control_endpoint):
+                    image_transport, target_usd, simulation_control_endpoint, target_scale):
             """Run a drone simulation with optional SITL and rendering."""
             if sitl_profile is None:
                 sitl_profile = DEFAULT_SITL_GPS_PROFILE if gps else DEFAULT_SITL_PROFILE
@@ -100,8 +113,10 @@ class CliParser:
                 raise click.UsageError(str(error)) from error
             if target_usd and renderer_backend != 'isaac':
                 raise click.UsageError('--target-usd requires --renderer-backend isaac')
+            if target_scale <= 0:
+                raise click.UsageError('--target-scale must be greater than 0')
             return Options(sitl, render, sitl_binary, sitl_profile, render_config, renderer, renderer_backend,
                            physics_backend, target_scene, render_monitor, render_half, isaac_headless, world,
-                           image_transport, target_usd, gps, simulation_control_endpoint)
+                           image_transport, target_usd, target_scale, gps, simulation_control_endpoint)
 
         return command.main(args=argv, prog_name='launcher', standalone_mode=False)
